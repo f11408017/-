@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>井字遊戲</title>
+    <!-- 載入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 設置 Inter 字體 */
+        body { font-family: 'Inter', sans-serif; }
+        .cell {
+            width: 100px;
+            height: 100px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4rem;
+            cursor: pointer;
+            transition: background-color 0.15s;
+            user-select: none;
+        }
+        .cell:hover:not(.occupied) {
+            background-color: #F3F4F6; /* 淺灰色懸停效果 */
+        }
+    </style>
+</head>
+<body class="bg-gray-100 flex items-center justify-center min-h-screen p-4">
+
+    <!-- 主遊戲容器 -->
+    <div class="w-full max-w-sm p-6 bg-white shadow-2xl rounded-xl text-center">
+        <h1 class="text-3xl font-bold text-red-600 mb-4">井字遊戲 (Tic-Tac-Toe)</h1>
+        
+        <!-- 狀態顯示 -->
+        <div class="bg-red-100 text-red-800 p-3 rounded-lg mb-6 shadow-inner">
+            <p id="status" class="text-xl font-semibold">玩家 X 的回合</p>
+        </div>
+
+        <!-- 遊戲板：3x3 網格 -->
+        <div id="gameBoard" class="grid grid-cols-3 mx-auto w-fit border-4 border-gray-900 shadow-xl">
+            <!-- 9 個單元格由 JavaScript 動態創建，或手動定義 -->
+            <div data-index="0" class="cell border-r-4 border-b-4 border-gray-900"></div>
+            <div data-index="1" class="cell border-r-4 border-b-4 border-gray-900"></div>
+            <div data-index="2" class="cell border-b-4 border-gray-900"></div>
+            
+            <div data-index="3" class="cell border-r-4 border-b-4 border-gray-900"></div>
+            <div data-index="4" class="cell border-r-4 border-b-4 border-gray-900"></div>
+            <div data-index="5" class="cell border-b-4 border-gray-900"></div>
+
+            <div data-index="6" class="cell border-r-4 border-gray-900"></div>
+            <div data-index="7" class="cell border-r-4 border-gray-900"></div>
+            <div data-index="8" class="cell"></div>
+        </div>
+
+        <!-- 重啟遊戲按鈕 -->
+        <button id="restartButton"
+                class="mt-6 w-full py-3 text-white bg-red-500 hover:bg-red-600 active:bg-red-700 focus:outline-none focus:ring-4 focus:ring-red-300 font-semibold rounded-lg transition duration-150 transform hover:scale-[1.01] active:scale-[0.98]">
+            重啟遊戲
+        </button>
+    </div>
+
+    <script>
+        // JavaScript 遊戲邏輯
+        const gameBoard = document.getElementById('gameBoard');
+        const statusDisplay = document.getElementById('status');
+        const restartButton = document.getElementById('restartButton');
+        const cells = document.querySelectorAll('.cell');
+
+        let board = ['', '', '', '', '', '', '', '', '']; // 棋盤狀態陣列 (9 個空格)
+        let currentPlayer = 'X'; // 初始玩家
+        let isGameActive = true; // 遊戲是否正在進行
+
+        // 勝利條件 (8 種組合)
+        const winningConditions = [
+            [0, 1, 2], [3, 4, 5], [6, 7, 8], // 橫排
+            [0, 3, 6], [1, 4, 7], [2, 5, 8], // 直行
+            [0, 4, 8], [2, 4, 6]            // 對角線
+        ];
+
+        /**
+         * 處理單元格點擊事件
+         * @param {HTMLElement} clickedCell - 被點擊的單元格
+         * @param {number} clickedCellIndex - 單元格的索引 (0-8)
+         */
+        function handleCellClick(clickedCell, clickedCellIndex) {
+            // 檢查是否已結束或該單元格已被佔用
+            if (board[clickedCellIndex] !== '' || !isGameActive) {
+                return;
+            }
+
+            // 1. 更新內部狀態
+            board[clickedCellIndex] = currentPlayer;
+
+            // 2. 更新 UI
+            clickedCell.textContent = currentPlayer;
+            clickedCell.classList.add('occupied');
+            clickedCell.style.color = currentPlayer === 'X' ? '#1D4ED8' : '#D97706'; // 藍色或橙色
+
+            // 3. 檢查遊戲結果
+            handleResultValidation();
+        }
+
+        /**
+         * 檢查是否有贏家或平局
+         */
+        function handleResultValidation() {
+            let roundWon = false;
+            // 遍歷所有勝利條件
+            for (let i = 0; i < winningConditions.length; i++) {
+                const winCondition = winningConditions[i];
+                let a = board[winCondition[0]];
+                let b = board[winCondition[1]];
+                let c = board[winCondition[2]];
+
+                // 檢查三個單元格是否都非空且相同
+                if (a === '' || b === '' || c === '') {
+                    continue;
+                }
+                if (a === b && b === c) {
+                    roundWon = true;
+                    // 高亮顯示獲勝線
+                    winCondition.forEach(index => {
+                        cells[index].style.backgroundColor = '#99F6E4'; // 綠松石色
+                    });
+                    break;
+                }
+            }
+
+            if (roundWon) {
+                statusDisplay.textContent = `玩家 ${currentPlayer} 贏了！🎉`;
+                statusDisplay.classList.remove('text-red-800');
+                statusDisplay.classList.add('text-green-800', 'font-bold');
+                isGameActive = false;
+                return;
+            }
+
+            // 檢查平局 (如果沒有空格了)
+            let roundDraw = !board.includes('');
+            if (roundDraw) {
+                statusDisplay.textContent = `平局！🤝`;
+                statusDisplay.classList.remove('text-red-800');
+                statusDisplay.classList.add('text-gray-800', 'font-bold');
+                isGameActive = false;
+                return;
+            }
+
+            // 遊戲繼續，切換玩家
+            changePlayer();
+        }
+
+        /**
+         * 切換到下一位玩家
+         */
+        function changePlayer() {
+            currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+            statusDisplay.textContent = `玩家 ${currentPlayer} 的回合`;
+            statusDisplay.classList.remove('text-green-800', 'text-gray-800', 'font-bold');
+            statusDisplay.classList.add('text-red-800');
+        }
+
+        /**
+         * 重置遊戲
+         */
+        function restartGame() {
+            board = ['', '', '', '', '', '', '', '', ''];
+            isGameActive = true;
+            currentPlayer = 'X';
+            statusDisplay.textContent = `玩家 ${currentPlayer} 的回合`;
+            statusDisplay.classList.remove('text-green-800', 'text-gray-800', 'font-bold');
+            statusDisplay.classList.add('text-red-800');
+
+            cells.forEach(cell => {
+                cell.textContent = '';
+                cell.classList.remove('occupied');
+                cell.style.backgroundColor = '';
+                cell.style.color = '';
+            });
+        }
+
+        // 綁定事件監聽器
+        cells.forEach((cell, index) => {
+            cell.addEventListener('click', () => handleCellClick(cell, index));
+        });
+        restartButton.addEventListener('click', restartGame);
+
+        // 首次啟動遊戲
+        restartGame();
+    </script>
+</body>
+</html>
